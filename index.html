@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title> TrialBridge | My Clinical Trial Portal</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -33,17 +33,27 @@
     <section id="record" hidden>
       <h2>Patient</h2>
       <p id="identity"></p>
-
-      <h2>Problems</h2>
+<section id="trial-information">
+  <h2>My Clinical Trial</h2>
+  <p><strong>Study:</strong> Obesity and Metabolic Health Clinical Research Study</p>
+  <p><strong>Study ID:</strong> OMH-01</p>
+  <p><strong>Purpose:</strong> Learn more about obesity and metabolic health.</p>
+  <p><strong>My role:</strong> Clinical trial participant</p>
+</section>
+      <h2> My Health Conditions</h2>
       <ul id="problems"></ul>
-      <h2>Allergies</h2>
+      <h2> My Allergies</h2>
       <ul id="allergies"></ul>
-      <h2>Medications</h2>
+      <h2> My Medications</h2>
       <ul id="medications"></ul>
-      <h2>Immunizations</h2>
+      <h2>My Health Records</h2>
       <ul id="immunizations"></ul>
-      <h2>Results</h2>
+      <h2> My Trial Results</h2>
       <ul id="results"></ul>
+      <h2>My Clinical Trial Participation</h2>
+      <ul id="research-subjects"></ul>
+      <h2>My Study Appointments</h2>
+      <ul id="appointments"></ul>
 
       <section>
         <h2>SMART Health Link</h2>
@@ -93,7 +103,9 @@
         search(client, "AllergyIntolerance", id),
         search(client, "MedicationRequest", id),
         search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Observation", id),
+       search(client, "ResearchSubject", "Patient/" + id, "individual"),
+        search(client, "Appointment", id)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -101,18 +113,34 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: rows[5],
+          researchSubjects: rows[6],
+          appointments: rows[7]
         };
         return summary;
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+    
+function search(client, type, patientId, searchParameter) {
+  var parameter = searchParameter || "patient";
+
+  return client.request(
+    type + "?" + parameter + "=" +
+    encodeURIComponent(patientId) + "&_count=20"
+  )
+    .then(function (bundle) {
+      return ((bundle && bundle.entry) || [])
+        .map(function (entry) {
+          return entry.resource;
         })
-        .catch(function () { return []; });
+        .filter(Boolean);
+    })
+    .catch(function () {
+      return [];
+    });
+}
+
     }
 
     function showSummary(data) {
@@ -130,23 +158,39 @@
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
-    }
+      fillList("research-subjects", data.researchSubjects, function (item) {return "Study participation: " +(item.status || "Status not recorded");});
+      fillList("appointments", data.appointments, function (item) {return (item.description || "Study appointment") +" — " +
+      (item.start || "Date not recorded") +
+      " — " +
+      (item.status || "Status not recorded");
+  });
+}
 
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
+
+    
+function fillList(id, items, label) {
+  var list = document.getElementById(id);
+
+  if (!list) return;
+
+  list.textContent = "";
+
+  items = items || [];
+
+  if (!items.length) {
+    var empty = document.createElement("li");
+    empty.textContent = "No information available";
+    list.appendChild(empty);
+    return;
+  }
+
+  items.forEach(function (item) {
+    var li = document.createElement("li");
+    li.textContent = label(item) || "Unnamed";
+    list.appendChild(li);
+  });
+}
+
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
     // then put that short manifest URL in the link. Spec:
@@ -214,7 +258,7 @@
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
+      var results = data.results.map(entry);]
       entries = entries.concat(problems, allergies, medications, immunizations, results);
 
       var composition = {
@@ -230,7 +274,7 @@
           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
+          section("Results", "30954-2", results),
         ]
       };
       entries.unshift(entry(composition));
@@ -249,7 +293,8 @@
     }
 
     function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
+      var section = { title: title}
+      if (code) {section.code = loinc(code, title);}
       if (entries.length) {
         section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
       } else {
