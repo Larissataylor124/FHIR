@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>TrialBridge | Patient Portal </title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -23,7 +23,7 @@
     <h1>TrialBridge</h1>
 
     <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+      <p>Welcome to TrailBridge! Sign in to view your clinical trial information .</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -31,19 +31,18 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
+      <h2>My Profile</h2>
       <p id="identity"></p>
 
-      <h2>Problems</h2>
+      <h2>Health History</h2>
       <ul id="problems"></ul>
-      <h2>Allergies</h2>
+      <h2>My Allergies</h2>
       <ul id="allergies"></ul>
-      <h2>Medications</h2>
+      <h2> My Medications</h2>
       <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
       <h2>Results</h2>
       <ul id="results"></ul>
+      
 
       <section>
         <h2>SMART Health Link</h2>
