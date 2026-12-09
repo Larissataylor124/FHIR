@@ -72,9 +72,9 @@ a:focus,button:focus,input:focus,select:focus{outline:3px solid #79cfd0;outline-
       <section class="card" id="measurements">
         <div class="card-head">Study Measurements</div>
         <div class="card-body measurements">
-          <article class="metric"><span class="symbol">↕</span><div class="label">Height</div><div class="value" id="height-value">—</div><div class="date" id="height-date">Not loaded</div></article>
-          <article class="metric"><span class="symbol">◉</span><div class="label">Weight</div><div class="value" id="weight-value">—</div><div class="date" id="weight-date">Not loaded</div></article>
-          <article class="metric"><span class="symbol">⌁</span><div class="label">BMI</div><div class="value" id="bmi-value">—</div><div class="date" id="bmi-date">Not loaded</div></article>
+          <article class="metric"><span class="symbol">↕</span><div class="label">Height</div><div class="value" id="height-value">— in</div><div class="date" id="height-date">Not loaded</div></article>
+          <article class="metric"><span class="symbol">◉</span><div class="label">Weight</div><div class="value" id="weight-value">— lb</div><div class="date" id="weight-date">Not loaded</div></article>
+          <article class="metric"><span class="symbol">⌁</span><div class="label">BMI</div><div class="value" id="bmi-value">— kg/m²</div><div class="date" id="bmi-date">Not loaded</div></article>
           <article class="metric"><span class="symbol">♡</span><div class="label">Blood Pressure</div><div class="value" id="bp-value">—</div><div class="date" id="bp-date">Not loaded</div></article>
         </div>
       </section>
@@ -174,8 +174,38 @@ function showQuantity(prefix, items) {
     dateNode.textContent = "No matching observation found";
     return;
   }
+
+  // Convert height to inches and weight to pounds for US customary display.
+  // BMI remains in kg/m², which is the standard clinical unit in the United States.
   var quantity = item.valueQuantity;
-  valueNode.textContent = quantity.value + " " + (quantity.unit || quantity.code || "");
+  var amount = Number(quantity.value);
+  var unitCode = String(quantity.code || "").toLowerCase();
+  var unitText = String(quantity.unit || "").toLowerCase();
+  var displayValue = quantity.value;
+  var displayUnit = quantity.unit || quantity.code || "";
+
+  if (prefix === "height") {
+    if (unitCode === "cm" || unitText === "cm" || unitText.indexOf("centimeter") >= 0) {
+      amount = amount / 2.54;
+    } else if (unitCode === "m" || unitText === "m" || unitText.indexOf("meter") >= 0) {
+      amount = amount * 39.37007874;
+    }
+    displayValue = amount.toFixed(1);
+    displayUnit = "in";
+  } else if (prefix === "weight") {
+    if (unitCode === "kg" || unitText === "kg" || unitText.indexOf("kilogram") >= 0) {
+      amount = amount * 2.20462262;
+    } else if (unitCode === "g" || unitText === "g" || unitText.indexOf("gram") >= 0) {
+      amount = amount * 0.00220462262;
+    }
+    displayValue = amount.toFixed(1);
+    displayUnit = "lb";
+  } else if (prefix === "bmi") {
+    displayValue = Number(amount).toFixed(1);
+    displayUnit = "kg/m²";
+  }
+
+  valueNode.textContent = displayValue + " " + displayUnit;
   var date = item.effectiveDateTime || (item.effectivePeriod && item.effectivePeriod.start) || item.issued;
   dateNode.textContent = "Recorded: " + displayDate(date);
 }
