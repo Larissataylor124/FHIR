@@ -1,322 +1,341 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TrialBridge | Patient Portal </title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrialBridge | Participant Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+<style>
+:root{--navy:#173B57;--navy2:#0e2c45;--teal:#159A9C;--teal2:#087f89;--pale:#E8F4F3;--ink:#17324d;--muted:#647789;--line:#d8e5eb;--white:#fff;--bg:#f2f7f9;--shadow:0 5px 18px #173b5714}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.layout{min-height:100vh;display:grid;grid-template-columns:230px 1fr}
+.sidebar{background:linear-gradient(180deg,var(--navy2),var(--navy));color:white;padding:26px 16px;display:flex;flex-direction:column;gap:26px}
+.brand{text-align:center}.brand-mark{font-size:42px;color:#50d2d0;line-height:1}.brand h1{font-size:27px;margin:6px 0 0}.brand p{margin:0;color:#d5e9ef;font-size:12px}
+.nav{display:grid;gap:8px}.nav a{color:#eaf4f8;text-decoration:none;padding:12px;border-radius:10px}.nav a.active,.nav a:hover{background:var(--teal);color:#fff}
+.sidebar-note{margin-top:auto;color:#c9e5e9;font-style:italic;text-align:center;font-size:13px}
+main{min-width:0;padding:22px 28px 30px}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;color:var(--navy);font-weight:700}
+.topbar small{font-weight:400;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(340px,.88fr);gap:20px;align-items:start}
+.stack{display:grid;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.card-head{background:linear-gradient(90deg,var(--navy),var(--teal2));color:#fff;padding:13px 18px;font-size:18px;font-weight:700}
+.card-body{padding:18px}.participant{display:flex;align-items:center;gap:18px}.avatar{width:76px;height:76px;border-radius:50%;background:var(--pale);color:var(--teal);display:grid;place-items:center;font-size:34px;flex:none}
+.name{font-size:23px;font-weight:700;color:var(--navy)}.sub{color:var(--muted);font-size:14px}
+.measurements{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric{background:linear-gradient(135deg,#e5f2ff,#e5f7f5);border:1px solid #b9e4e7;border-radius:13px;padding:16px;min-height:126px}
+.metric .label{font-weight:700;color:var(--navy)}.metric .value{font-size:25px;font-weight:700;color:var(--navy);margin:5px 0}.metric .date{font-size:12px;color:var(--muted)}
+.metric .symbol{float:right;color:var(--teal);font-size:22px}
+.status{background:var(--pale);border:1px solid #c4e8e5;border-radius:13px;padding:16px}
+.status strong{color:var(--navy)}.status p{margin:4px 0 0;color:var(--muted)}
+.fhir-note{display:flex;gap:14px;align-items:center;background:#eaf8f8;border:1px solid #c4e8e5;border-radius:13px;padding:15px}
+.fhir-icon{font-size:30px;color:var(--teal)}.fhir-note p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calendar-head strong{font-size:18px;color:var(--navy)}.month-btn{border:0;border-radius:8px;background:var(--pale);color:var(--navy);padding:7px 12px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dow,.day{display:grid;place-items:center;min-height:37px;border-radius:8px;font-size:13px}
+.dow{font-weight:700;color:var(--muted);background:#f4f8fa}.day{border:1px solid transparent;background:white;color:var(--ink)}
+.day.muted{color:#aab5bd}.day.today{background:var(--teal);color:white;font-weight:700}.day.selected{outline:2px solid var(--teal);outline-offset:-2px}.day.has-appointment:after{content:"";width:5px;height:5px;border-radius:50%;background:var(--teal);position:absolute;margin-top:27px}.day{position:relative}
+.legend{display:flex;gap:15px;justify-content:center;color:var(--muted);font-size:12px;margin-top:12px}
+.appointment{display:flex;gap:14px;align-items:center}.datebox{min-width:58px;text-align:center;border-right:1px solid var(--line);padding-right:12px;color:var(--teal);font-weight:700}.datebox b{display:block;font-size:25px;color:var(--navy)}
+.appointment p{margin:3px 0;color:var(--muted);font-size:13px}.btn{border:0;border-radius:9px;background:var(--teal);color:white;padding:10px 14px;font-weight:700}.btn:hover{background:var(--teal2)}.btn.secondary{background:#eaf4f6;color:var(--navy)}
+.form-grid{display:grid;gap:10px}.form-grid label{display:grid;gap:4px;font-weight:700;font-size:13px;color:var(--navy)}.form-grid input,.form-grid select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}.message{font-size:13px;color:var(--muted);margin:8px 0 0}.error{color:#a32323}.footer{margin-top:20px;padding:14px;text-align:center;background:#e2f4f5;border-radius:12px;color:var(--navy)}
+a:focus,button:focus,input:focus,select:focus{outline:3px solid #79cfd0;outline-offset:2px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{padding:14px;gap:12px}.brand p,.sidebar-note{display:none}.nav{grid-template-columns:repeat(4,1fr)}.nav a{text-align:center;font-size:13px;padding:9px 5px}main{padding:18px}.grid{grid-template-columns:1fr}}
+@media(max-width:520px){main{padding:12px}.measurements{grid-template-columns:1fr 1fr}.metric{padding:11px;min-height:115px}.metric .value{font-size:20px}.participant{align-items:flex-start}.avatar{width:54px;height:54px;font-size:25px}.name{font-size:19px}.nav{grid-template-columns:repeat(2,1fr)}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>TrialBridge</h1>
-
-    <section id="signed-out">
-      <p>Welcome to TrailBridge! Sign in to view your clinical trial information .</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
-
-    <section id="record" hidden>
-      <h2>My Profile</h2>
-      <p id="identity"></p>
-
-      <h2>Health History</h2>
-      <ul id="problems"></ul>
-      <h2>My Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2> My Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-      
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">♡</div><h1>TrialBridge</h1><p>Clinical Trial Participant Portal</p></div>
+  <nav class="nav" aria-label="Main navigation">
+    <a class="active" href="#dashboard">⌂ Dashboard</a>
+    <a href="#appointments">▦ Appointments</a>
+    <a href="#study-info">ⓘ Study Info</a>
+    <a href="#measurements">▥ My Health Data</a>
+    <a href="#sign-out" id="sign-out">⇥ Sign Out</a>
+  </nav>
+  <div class="sidebar-note">Bridging research<br>and better health</div>
+</aside>
+<main id="dashboard">
+  <div class="topbar"><span>Participant Dashboard</span><small id="connection-status">Connecting to FHIR…</small></div>
+  <div id="signed-out" class="card">
+    <div class="card-head">Welcome to TrialBridge</div>
+    <div class="card-body"><p>Sign in through the SMART sandbox to view your participant record.</p><a class="btn" href="./launch.html">Sign in securely</a><p class="message">FHIR data appears after a successful SMART on FHIR launch.</p></div>
+  </div>
+  <div id="record" class="grid hidden">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">Participant Information</div>
+        <div class="card-body participant"><div class="avatar" aria-hidden="true">●</div><div><div class="name" id="patient-name">Loading participant…</div><div class="sub" id="patient-details">Loading profile information…</div></div></div>
       </section>
+      <section class="card" id="measurements">
+        <div class="card-head">Study Measurements</div>
+        <div class="card-body measurements">
+          <article class="metric"><span class="symbol">↕</span><div class="label">Height</div><div class="value" id="height-value">—</div><div class="date" id="height-date">Not loaded</div></article>
+          <article class="metric"><span class="symbol">◉</span><div class="label">Weight</div><div class="value" id="weight-value">—</div><div class="date" id="weight-date">Not loaded</div></article>
+          <article class="metric"><span class="symbol">⌁</span><div class="label">BMI</div><div class="value" id="bmi-value">—</div><div class="date" id="bmi-date">Not loaded</div></article>
+          <article class="metric"><span class="symbol">♡</span><div class="label">Blood Pressure</div><div class="value" id="bp-value">—</div><div class="date" id="bp-date">Not loaded</div></article>
+        </div>
+      </section>
+      <section class="fhir-note" aria-label="FHIR integration information"><div class="fhir-icon" aria-hidden="true">⇄</div><div><strong>FHIR Integration</strong><p>Participant information and measurements are retrieved from the connected FHIR R4 server using your authorized sign-in.</p></div></section>
+      <section class="status" id="study-info"><strong>Study Information</strong><p>TrialBridge displays selected participant measurements. Confirm with your research team whether each observation is linked to your specific study.</p></section>
+      <p id="data-message" class="message" role="status">Waiting for FHIR data…</p>
+    </div>
+    <div class="stack">
+      <section class="card" id="appointments">
+        <div class="card-head">Study Appointments</div>
+        <div class="card-body">
+          <div class="calendar-head"><button class="month-btn" id="prev-month" type="button" aria-label="Previous month">‹</button><strong id="month-label">Month Year</strong><button class="month-btn" id="next-month" type="button" aria-label="Next month">›</button></div>
+          <div class="calendar" id="calendar" aria-label="Appointment calendar"></div>
+          <div class="legend"><span>● Scheduled (demo)</span><span>○ Selected date</span></div>
+          <p class="message" id="selected-date-label">Choose a date to plan a visit.</p>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head">Upcoming Appointments</div>
+        <div class="card-body">
+          <div id="appointment-list"><p class="message">No appointments have been added in this browser.</p></div>
+          <div class="form-actions" style="margin-top:14px"><button class="btn" id="open-appointment" type="button">＋ Schedule Appointment</button></div>
+          <form id="appointment-form" class="form-grid hidden" style="margin-top:16px">
+            <label>Appointment type<select id="appointment-type"><option>Screening Visit</option><option>Baseline Visit</option><option>Study Follow-Up Visit</option><option>Other Study Visit</option></select></label>
+            <label>Date<input id="appointment-date" type="date" required></label>
+            <label>Time<input id="appointment-time" type="time" required></label>
+            <label>Location<input id="appointment-location" value="Greenville Community Center" required></label>
+            <div class="form-actions"><button class="btn" type="submit">Save on this device</button><button class="btn secondary" id="cancel-appointment" type="button">Cancel</button></div>
+            <p class="message">Prototype only: this saves a reminder in this browser. It does not book with the clinic or create a FHIR Appointment.</p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+  <p id="error" class="message error hidden" role="alert"></p>
+  <div class="footer">Questions? Contact your study team for assistance. <strong> · Powered by FHIR®</strong></div>
+</main>
+</div>
+<script>
+var currentMonth = new Date(); currentMonth.setDate(1);
+var selectedDate = new Date();
+var localAppointments = [];
+var fhirClient = null;
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
+// Format a FHIR date or date-time for display in the participant record.
+function displayDate(value) {
+  if (!value) return "Date not recorded";
+  var date = new Date(value);
+  return isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
 
-    <p id="error" class="error" hidden></p>
-  </main>
-  <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
+// Convert the FHIR Patient name, gender, birth date, and age into readable text.
+function showPatient(patient) {
+  var names = Array.isArray(patient.name) ? patient.name : [];
+  var chosen = names.filter(function(n){return n.use === "official";})[0] || names[0];
+  var name = chosen ? (chosen.text || ((chosen.given || []).join(" ") + " " + (chosen.family || "")).trim()) : "Name not recorded";
+  document.getElementById("patient-name").textContent = name || "Name not recorded";
+  var ageText = "Age not recorded";
+  if (patient.birthDate) {
+    var born = new Date(patient.birthDate + "T00:00:00");
+    var now = new Date();
+    var age = now.getFullYear() - born.getFullYear();
+    if (now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())) age--;
+    ageText = age + " years";
+  }
+  document.getElementById("patient-details").textContent =
+    "DOB: " + (patient.birthDate || "Not recorded") + "  ·  " +
+    "Gender: " + (patient.gender || "Not recorded") + "  ·  " + ageText;
+}
 
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
-      });
+// Search only the signed-in patient's Observation resources for one LOINC code.
+function searchObservation(client, patientId, code) {
+  var query = "Observation?patient=" + encodeURIComponent(patientId) +
+    "&code=" + encodeURIComponent("http://loinc.org|" + code) +
+    "&_count=100&_sort=-date";
+  return client.request(query).then(function(bundle) {
+    return ((bundle && bundle.entry) || []).map(function(entry){return entry.resource;}).filter(Boolean);
+  }).catch(function() { return []; });
+}
 
-    document.getElementById("sign-out").addEventListener("click", function (event) {
-      event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
+// Return the newest matching observation using effective date first, then issued date.
+function newestObservation(items) {
+  return items.slice().sort(function(a,b) {
+    var da = a.effectiveDateTime || (a.effectivePeriod && a.effectivePeriod.start) || a.issued || "";
+    var db = b.effectiveDateTime || (b.effectivePeriod && b.effectivePeriod.start) || b.issued || "";
+    return String(db).localeCompare(String(da));
+  })[0] || null;
+}
+
+// Display a quantity observation with its unit and recorded date.
+function showQuantity(prefix, items) {
+  var item = newestObservation(items);
+  var valueNode = document.getElementById(prefix + "-value");
+  var dateNode = document.getElementById(prefix + "-date");
+  if (!item || !item.valueQuantity || item.valueQuantity.value == null) {
+    valueNode.textContent = "Not recorded";
+    dateNode.textContent = "No matching observation found";
+    return;
+  }
+  var quantity = item.valueQuantity;
+  valueNode.textContent = quantity.value + " " + (quantity.unit || quantity.code || "");
+  var date = item.effectiveDateTime || (item.effectivePeriod && item.effectivePeriod.start) || item.issued;
+  dateNode.textContent = "Recorded: " + displayDate(date);
+}
+
+// Read blood pressure from a panel observation or separate systolic/diastolic observations.
+function showBloodPressure(panelItems, systolicItems, diastolicItems) {
+  var panel = newestObservation(panelItems);
+  var systolic = null, diastolic = null, date = null, unit = "mmHg";
+  if (panel && panel.component) {
+    panel.component.forEach(function(part) {
+      var code = (((part.code || {}).coding || [])[0] || {}).code;
+      if (code === "8480-6" && part.valueQuantity) systolic = part.valueQuantity.value;
+      if (code === "8462-4" && part.valueQuantity) diastolic = part.valueQuantity.value;
     });
+    date = panel.effectiveDateTime || (panel.effectivePeriod && panel.effectivePeriod.start) || panel.issued;
+  }
+  if (systolic == null) {
+    var s = newestObservation(systolicItems);
+    if (s && s.valueQuantity) { systolic = s.valueQuantity.value; date = date || s.effectiveDateTime || s.issued; unit = s.valueQuantity.unit || unit; }
+  }
+  if (diastolic == null) {
+    var d = newestObservation(diastolicItems);
+    if (d && d.valueQuantity) { diastolic = d.valueQuantity.value; date = date || d.effectiveDateTime || d.issued; unit = d.valueQuantity.unit || unit; }
+  }
+  document.getElementById("bp-value").textContent =
+    systolic != null && diastolic != null ? systolic + " / " + diastolic + " " + unit : "Not recorded";
+  document.getElementById("bp-date").textContent =
+    systolic != null && diastolic != null ? "Recorded: " + displayDate(date) : "No complete blood pressure found";
+}
 
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
+// Load the four requested measurements for the patient selected during SMART sign-in.
+function loadMeasurements(client, patientId) {
+  return Promise.all([
+    searchObservation(client, patientId, "8302-2"),
+    searchObservation(client, patientId, "29463-7"),
+    searchObservation(client, patientId, "39156-5"),
+    searchObservation(client, patientId, "85354-9"),
+    searchObservation(client, patientId, "8480-6"),
+    searchObservation(client, patientId, "8462-4")
+  ]).then(function(results) {
+    showQuantity("height", results[0]);
+    showQuantity("weight", results[1]);
+    showQuantity("bmi", results[2]);
+    showBloodPressure(results[3], results[4], results[5]);
+    var found = results.some(function(list){return list.length > 0;});
+    document.getElementById("data-message").textContent = found
+      ? "FHIR measurements loaded. Confirm study association with your research team."
+      : "No matching measurements were returned for this patient. Your participant profile is still available.";
+  });
+}
 
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
-      });
-    }
+// Build the visible month grid and mark today's date and locally saved appointment dates.
+function renderCalendar() {
+  var holder = document.getElementById("calendar");
+  holder.textContent = "";
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(function(day) {
+    var label = document.createElement("div"); label.className = "dow"; label.textContent = day; holder.appendChild(label);
+  });
+  var year = currentMonth.getFullYear(), month = currentMonth.getMonth();
+  var firstDay = new Date(year, month, 1).getDay();
+  var days = new Date(year, month + 1, 0).getDate();
+  var total = Math.ceil((firstDay + days) / 7) * 7;
+  var todayKey = dateKey(new Date()), selectedKey = dateKey(selectedDate);
+  for (var i = 0; i < total; i++) {
+    var dateNum = i - firstDay + 1;
+    var date = new Date(year, month, dateNum);
+    var button = document.createElement("button");
+    button.type = "button"; button.className = "day";
+    button.textContent = date.getDate();
+    if (date.getMonth() !== month) button.classList.add("muted");
+    if (dateKey(date) === todayKey) button.classList.add("today");
+    if (dateKey(date) === selectedKey) button.classList.add("selected");
+    if (localAppointments.some(function(a){return a.date === dateKey(date);})) button.classList.add("has-appointment");
+    button.setAttribute("aria-label", date.toDateString());
+    button.addEventListener("click", function(chosen){return function(){
+      selectedDate = chosen; document.getElementById("selected-date-label").textContent = "Selected: " + chosen.toLocaleDateString();
+      renderCalendar();
+    };}(date));
+    holder.appendChild(button);
+  }
+  document.getElementById("month-label").textContent = currentMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+}
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
+// Convert a JavaScript date to YYYY-MM-DD for date inputs and appointment comparisons.
+function dateKey(date) {
+  var y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,"0"), d = String(date.getDate()).padStart(2,"0");
+  return y + "-" + m + "-" + d;
+}
 
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
-    }
+// Show the locally saved appointment reminders in date order.
+function renderAppointments() {
+  var holder = document.getElementById("appointment-list");
+  holder.textContent = "";
+  if (!localAppointments.length) {
+    var empty = document.createElement("p"); empty.className = "message"; empty.textContent = "No appointments have been added in this browser."; holder.appendChild(empty);
+    return;
+  }
+  localAppointments.slice().sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);}).forEach(function(item) {
+    var row = document.createElement("div"); row.className = "appointment";
+    var date = new Date(item.date + "T00:00:00");
+    var datebox = document.createElement("div"); datebox.className = "datebox";
+    datebox.textContent = date.toLocaleDateString(undefined,{month:"short"}).toUpperCase();
+    var day = document.createElement("b"); day.textContent = date.getDate(); datebox.appendChild(day);
+    var details = document.createElement("div");
+    var title = document.createElement("strong"); title.textContent = item.type;
+    var time = document.createElement("p"); time.textContent = date.toLocaleDateString() + " · " + item.time;
+    var location = document.createElement("p"); location.textContent = item.location;
+    details.append(title,time,location); row.append(datebox,details); holder.appendChild(row);
+  });
+}
 
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
+// Connect to the SMART client, read the signed-in Patient, then request Observations.
+FHIR.oauth2.ready().then(function(client) {
+  fhirClient = client;
+  return client.patient.read().then(function(patient) {
+    document.getElementById("signed-out").classList.add("hidden");
+    document.getElementById("record").classList.remove("hidden");
+    document.getElementById("connection-status").textContent = "Connected to FHIR R4";
+    showPatient(patient);
+    return loadMeasurements(client, client.patient.id);
+  });
+}).catch(function(error) {
+  var params = new URLSearchParams(location.search);
+  if (params.has("code") || params.has("error") || params.has("state")) {
+    document.getElementById("error").classList.remove("hidden");
+    document.getElementById("error").textContent = "We could not load the participant record: " + (error.message || String(error));
+    document.getElementById("connection-status").textContent = "FHIR connection needs attention";
+  } else {
+    document.getElementById("connection-status").textContent = "Sign in to connect";
+  }
+});
 
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Spec:
-    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
-      }
-      return section;
-    }
-
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
-    }
-  </script>
+// Move the calendar back one month.
+document.getElementById("prev-month").addEventListener("click",function(){currentMonth.setMonth(currentMonth.getMonth()-1);renderCalendar();});
+// Move the calendar forward one month.
+document.getElementById("next-month").addEventListener("click",function(){currentMonth.setMonth(currentMonth.getMonth()+1);renderCalendar();});
+// Open the appointment reminder form with the selected calendar date.
+document.getElementById("open-appointment").addEventListener("click",function(){
+  document.getElementById("appointment-form").classList.remove("hidden");
+  document.getElementById("appointment-date").value = dateKey(selectedDate);
+});
+// Close the appointment reminder form without saving.
+document.getElementById("cancel-appointment").addEventListener("click",function(){document.getElementById("appointment-form").classList.add("hidden");});
+// Save a local appointment reminder in this browser only; this does not contact a clinic.
+document.getElementById("appointment-form").addEventListener("submit",function(event){
+  event.preventDefault();
+  localAppointments.push({
+    type:document.getElementById("appointment-type").value,
+    date:document.getElementById("appointment-date").value,
+    time:document.getElementById("appointment-time").value,
+    location:document.getElementById("appointment-location").value
+  });
+  renderAppointments(); renderCalendar();
+  document.getElementById("appointment-form").classList.add("hidden");
+});
+// Clear local browser session information and return to the sign-in entry point.
+document.getElementById("sign-out").addEventListener("click",function(event){
+  event.preventDefault(); sessionStorage.clear(); location.href="./";
+});
+renderCalendar();
+</script>
 </body>
 </html>
